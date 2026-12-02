@@ -231,13 +231,20 @@ class AgentDispatchPhase( LifecycleLogged, IPhase ):
 # ─────────────────────────────────────────────────────────────────────────
 
 class ManualContextPhaseExecutor( LifecycleLogged, IPhaseExecutor ):
-    """Runs a phase without ever writing the word `with`.
+    """Runs a phase without a `with` block, by doing what `with` would do.
 
-    `run.phase(...)` is a @contextmanager — a generator wrapped so that
-    `with run.phase(p) as ph: ...` drives it. A `with` statement is just
-    sugar for calling `__enter__`, running the body, then calling `__exit__`
-    (passing the exception info on failure, None-triple on success). Doing
-    that by hand is exactly as correct and uses none of the sugar.
+    Normally you'd write `with run.phase(p) as ph: ...` and Python handles
+    three steps for you: open the phase, run your code, close the phase
+    (telling it whether your code crashed or not). That's all `with` is —
+    a shortcut for calling `__enter__()`, running the body, then calling
+    `__exit__()`.
+
+    This class can't use that shortcut, because `execute()` is called from
+    a generic loop over a list of phases rather than an inline block of
+    code. So it does the same three steps by hand instead: `__enter__()`,
+    run `phase.act(handle)`, then `__exit__()` — passing the error along if
+    one happened, or signaling success if it didn't. Same outcome, just
+    spelled out instead of using the shortcut.
     """
 
     def __init__( self, logger: ILifecycleLog ):
